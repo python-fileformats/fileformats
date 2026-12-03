@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import decimal
+import typing as ty
 
 import pytest
 from pydra.compose import python
 
 from fileformats.application import Json, Zip
 from fileformats.application.serialization import InformalSchema
-from fileformats.core import DataType, FileSet, converter, from_mime
+from fileformats.core import Classifier, DataType, FileSet, converter, from_mime
+from fileformats.core.mixin import WithClassifiers
 from fileformats.core.exceptions import (
     FormatConversionError,
     FormatDefinitionError,
@@ -15,7 +17,7 @@ from fileformats.core.exceptions import (
     FormatRecognitionError,
 )
 from fileformats.field import Array, Boolean, Decimal, Integer, Text
-from fileformats.generic import DirectoryOf
+from fileformats.generic import DirectoryOf, UnicodeFile
 from fileformats.testing import (
     A,
     B,
@@ -496,3 +498,72 @@ def test_classifier_categories6():
     ):
         Classified[C, E]
         Classified[C, E]
+
+
+# Classifiers that check the contents of the file-sets they classify (see
+# `Classifier.validate`)
+
+
+class _ContainsMarker(Classifier):
+    """Matches files that contain the word 'marker'"""
+
+    @classmethod
+    def validate(cls, fileset: FileSet) -> None:
+        if "marker" not in fileset.fspath.read_text():  # type: ignore[attr-defined]
+            raise FormatMismatchError(f"{fileset} doesn't contain 'marker'")
+
+
+class _NotEmpty(Classifier):
+    """Matches files that aren't empty"""
+
+    @classmethod
+    def validate(cls, fileset: FileSet) -> None:
+        if not fileset.fspath.read_text():  # type: ignore[attr-defined]
+            raise FormatMismatchError(f"{fileset} is empty")
+
+
+def test_classifier_validate(tmp_path):
+    marked = tmp_path / "marked.f"
+    marked.write_text("a marker")
+    unmarked = tmp_path / "unmarked.f"
+    unmarked.write_text("no mark")
+    assert isinstance(F[_ContainsMarker](marked), F[_ContainsMarker])
+    with pytest.raises(FormatMismatchError, match="doesn't contain 'marker'"):
+        F[_ContainsMarker](unmarked)
+    assert F[_ContainsMarker].matches(marked)
+    assert not F[_ContainsMarker].matches(unmarked)
+    # The unclassified type isn't affected
+    assert F.matches(unmarked)
+
+
+def test_classifier_validate_multiple(tmp_path):
+    empty = tmp_path / "empty.f"
+    empty.write_text("")
+    marked = tmp_path / "marked.f"
+    marked.write_text("marker")
+    assert F[_ContainsMarker, _NotEmpty].matches(marked)
+    # Each of the classifiers is checked
+    assert not F[_ContainsMarker, _NotEmpty].matches(empty)
+
+
+def test_classifier_validate_optional_not_checked(tmp_path):
+    unmarked = tmp_path / "unmarked.f"
+    unmarked.write_text("no mark")
+
+    class OptionallyClassified(WithClassifiers, UnicodeFile):
+        classifiers_attr_name = "content_types"
+        content_types = ()
+        allow_optional_classifiers = True
+        ext = ".f"
+
+    assert OptionallyClassified[ty.Optional[_ContainsMarker]].matches(unmarked)
+    assert not OptionallyClassified[_ContainsMarker].matches(unmarked)
+
+
+def test_classifier_validate_default_is_noop(tmp_path):
+    fspath = tmp_path / "file.f"
+    fspath.write_text("")
+    # Classifiers that don't override `validate` (including file-set types used as
+    # classifiers) don't constrain the classified type
+    assert F[A].matches(fspath)
+    assert F[Json].matches(fspath)
