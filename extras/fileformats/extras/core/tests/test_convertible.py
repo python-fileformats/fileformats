@@ -13,6 +13,7 @@ from fileformats.core import (
 )
 from fileformats.core.exceptions import FormatRecognitionError
 from fileformats.image import Png, RasterImage
+from fileformats.image.vector import Svg__Xml
 from fileformats.testing import Bar, Baz, Foo, Qux
 
 
@@ -97,6 +98,6 @@ def test_convertible_sorted_by_specificity():
         assert len(args) > 1
         for i, tp in enumerate(args):
             assert not any(issubclass(later, tp) for later in args[i + 1 :])
-    assert split_convertible_from(Png)[0] == (Png, RasterImage)
+    assert split_convertible_from(Png)[0] == (Svg__Xml, Png, RasterImage)
     by_name = split_convertible_from(Bar, union_sort_key=lambda t: t.__name__)[0]
     assert by_name == (Bar, Baz, Foo)
