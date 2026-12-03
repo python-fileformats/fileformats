@@ -3,6 +3,9 @@ import typing as ty
 from .decorators import classproperty
 from .exceptions import FormatDefinitionError
 
+if ty.TYPE_CHECKING:
+    from .fileset import FileSet
+
 
 class Classifier:
     """Base class for all file-format "classifiers", including datatypes and abstract
@@ -40,6 +43,33 @@ class Classifier:
         if module_parts[0] != "fileformats" or module_parts[1] != "vendor":
             return None
         return module_parts[2].replace("_", "-")
+
+    @classmethod
+    def validate(cls, fileset: "FileSet") -> None:
+        """Checks that a file-set is consistent with the classifier, when the classifier
+        is used to classify the type of the file-set, e.g. ``DicomSeries[GraphicAnnotation]``.
+        Called for each (non-optional) classifier of a classified type when it is
+        instantiated, after the file-set's paths have been checked, so classifiers that
+        describe the contents of a file-set can check its files actually contain them.
+
+        By default, there is nothing to check. Implementations should raise a
+        `FormatMismatchError` if the file-set doesn't match the classifier. Since this is
+        called whenever a file-set is matched against a classified type, it should be
+        cheap, e.g. only read the metadata it needs (``fileset.read_metadata(
+        metadata_keys=[...])``) rather than loading the data. Implementations that need
+        optional dependencies should defer them to "extras" methods of the file-set,
+        such as `FileSet.read_metadata`, so the classifier can be defined without them.
+
+        Parameters
+        ----------
+        fileset : FileSet
+            the file-set that is being classified
+
+        Raises
+        ------
+        FormatMismatchError
+            if the file-set doesn't match the classifier
+        """
 
     @classmethod
     def _mime_format_name(

@@ -346,6 +346,19 @@ class WithClassifiers:
                 )
         return validated
 
+    def _validate_properties(self) -> None:
+        super()._validate_properties()  # type: ignore[misc]
+        self._validate_classifiers()
+
+    def _validate_classifiers(self) -> None:
+        """Checks the file-set matches each of its (non-optional) classifiers, see
+        `Classifier.validate`. Optional classifiers (i.e. ``Optional[Classifier]``) may
+        or may not be present, so they aren't checked. Not a validated property, as
+        it doesn't constrain the type unless it is classified"""
+        for classifier in type(self).classifiers:
+            if ty.get_origin(classifier) is None:
+                classifier.validate(self)  # type: ignore[arg-type]
+
     @classproperty  # type: ignore[arg-type]
     def is_classified(cls) -> bool:
         return "unclassified" in cls.__dict__
