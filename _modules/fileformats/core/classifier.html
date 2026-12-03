@@ -6,7 +6,7 @@
         <link rel="prefetch" href="../../../_static/logo_small.png" as="image">
 
     <link rel="shortcut icon" href="../../../_static/favicon.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>fileformats.core.classifier - FileFormats v0.22.8</title>
+        <title>fileformats.core.classifier - FileFormats v0.23.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=beddf052" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -167,7 +167,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">FileFormats v0.22.8</div></a>
+      <a href="../../../index.html"><div class="brand">FileFormats v0.23.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,7 +191,7 @@
     <img class="sidebar-logo" src="../../../_static/logo_small.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">FileFormats v0.22.8</span>
+  <span class="sidebar-brand-text">FileFormats v0.23.0</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -261,6 +261,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">classproperty</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">FormatDefinitionError</span>
 
+<span class="k">if</span> <span class="n">ty</span><span class="o">.</span><span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.fileset</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileSet</span>
+
 
 <div class="viewcode-block" id="Classifier">
 <a class="viewcode-back" href="../../../api.html#fileformats.core.Classifier">[docs]</a>
@@ -300,6 +303,33 @@
         <span class="k">if</span> <span class="n">module_parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"fileformats"</span> <span class="ow">or</span> <span class="n">module_parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"vendor"</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="n">module_parts</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">)</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">fileset</span><span class="p">:</span> <span class="s2">"FileSet"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Checks that a file-set is consistent with the classifier, when the classifier</span>
+<span class="sd">        is used to classify the type of the file-set, e.g. ``DicomSeries[GraphicAnnotation]``.</span>
+<span class="sd">        Called for each (non-optional) classifier of a classified type when it is</span>
+<span class="sd">        instantiated, after the file-set's paths have been checked, so classifiers that</span>
+<span class="sd">        describe the contents of a file-set can check its files actually contain them.</span>
+
+<span class="sd">        By default, there is nothing to check. Implementations should raise a</span>
+<span class="sd">        `FormatMismatchError` if the file-set doesn't match the classifier. Since this is</span>
+<span class="sd">        called whenever a file-set is matched against a classified type, it should be</span>
+<span class="sd">        cheap, e.g. only read the metadata it needs (``fileset.read_metadata(</span>
+<span class="sd">        metadata_keys=[...])``) rather than loading the data. Implementations that need</span>
+<span class="sd">        optional dependencies should defer them to "extras" methods of the file-set,</span>
+<span class="sd">        such as `FileSet.read_metadata`, so the classifier can be defined without them.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        fileset : FileSet</span>
+<span class="sd">            the file-set that is being classified</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        FormatMismatchError</span>
+<span class="sd">            if the file-set doesn't match the classifier</span>
+<span class="sd">        """</span>
 
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_mime_format_name</span><span class="p">(</span>
@@ -373,7 +403,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=080bf121"></script>
+</div><script src="../../../_static/documentation_options.js?v=55f5eaf8"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
