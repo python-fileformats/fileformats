@@ -39,13 +39,12 @@ from .notclassifiedyet import (
     Prs_Btif,
     Prs_Pti,
     PwgRaster,
-    Svg__Xml,
     TiffFx,
     Webp,
     Wmf,
 )
 from .raster import Bitmap, Cr2, Gif, Jpeg, Png, RasterImage, Tiff
-from .vector import Svg, VectorImage
+from .vector import Svg, Svg__Xml, VectorImage
 
 __all__ = [
     "__version__",

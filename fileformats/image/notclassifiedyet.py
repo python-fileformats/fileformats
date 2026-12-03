@@ -347,20 +347,6 @@ class PwgRaster(WithMagicNumber, BinaryFile, Image):
     magic_number = "52615332"
 
 
-class Svg__Xml(Image, BinaryFile):
-    """SVG is used by Web browsers, often in conjunction with HTML; by mobile phones and
-    digital cameras, as a format for interchange of graphical assets in desk top publishing,
-    for industrial process visualization, display signage, and many other applications
-    which require scalable static or interactive graphical capability.
-
-    TODO: Note that the extension ".svgz" is used as an alias for ".svg.gz" [rfc1952]
-    i.e. octet streams of type image/svg+xml subsequently compressed with gzip.
-    """
-
-    iana_mime = "image/svg+xml"
-    ext = ".svg"
-
-
 class T38(Image, BinaryFile):
     """"""
 
