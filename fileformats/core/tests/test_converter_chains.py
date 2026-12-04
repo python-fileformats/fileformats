@@ -14,6 +14,7 @@ from fileformats.core import (
 )
 from fileformats.core.converter_chain import ConverterChain
 from fileformats.core.exceptions import FormatConversionError
+from fileformats.generic import DirectoryOf, SetOf
 from fileformats.testing import (
     AmbiguousDst,
     AmbiguousMid1,
@@ -242,3 +243,110 @@ def test_get_converters():
 def test_get_converters_not_found():
     with pytest.raises(FormatConversionError):
         get_converters(ChainMid, ChainSrc | CycleA)
+
+
+def _src_set(tmp_path: Path, names: ty.Sequence[str] = ("a", "b")) -> "SetOf[ChainSrc]":
+    fspaths = []
+    for name in names:
+        fspath = tmp_path / f"{name}.chsrc"
+        fspath.write_text(name)
+        fspaths.append(fspath)
+    return SetOf[ChainSrc](fspaths)
+
+
+def test_mapped_converter(tmp_path: Path):
+    mids = SetOf[ChainMid].convert(_src_set(tmp_path))
+
+    assert isinstance(mids, SetOf[ChainMid])
+    assert sorted(m.read_text() for m in mids.contents) == ["a|mid", "b|mid"]
+
+
+def test_mapped_converter_kwargs(tmp_path: Path):
+    mids = SetOf[ChainMid].convert(_src_set(tmp_path), tag="x")
+
+    assert sorted(m.read_text() for m in mids.contents) == ["a|x", "b|x"]
+
+
+def test_mapped_converter_kwargs_fail(tmp_path: Path):
+    with pytest.raises(FormatConversionError, match="doesn't match an input"):
+        SetOf[ChainMid].convert(_src_set(tmp_path), unknown=1)
+
+
+def test_mapped_chained_converter(tmp_path: Path):
+    """Items are converted via intermediate formats, and kwargs passed to the steps"""
+    conv = SetOf[ChainDst].get_converter(SetOf[ChainSrc])
+    assert conv.is_mapped
+    assert conv.task.converter.is_chain
+
+    dsts = SetOf[ChainDst].convert(_src_set(tmp_path), **{"src2mid.tag": "x"})
+
+    assert sorted(d.read_text() for d in dsts.contents) == ["a|x|dst", "b|x|dst"]
+
+
+def test_mapped_chained_converter_disallowed():
+    with pytest.raises(FormatConversionError, match="Could not find converter"):
+        SetOf[ChainDst].get_converter(SetOf[ChainSrc], allow_chains=False)
+    assert SetOf[ChainMid].get_converter(SetOf[ChainSrc], allow_chains=False)
+
+
+def test_mapped_converter_not_found():
+    with pytest.raises(FormatConversionError, match="Could not find converter"):
+        SetOf[CycleC].get_converter(SetOf[ChainSrc])
+
+
+def test_mapped_converter_not_needed_for_subtype():
+    assert SetOf[Plain].get_converter(SetOf[ChainSrc]) is None
+
+
+def _src_dir(
+    tmp_path: Path, names: ty.Sequence[str] = ("a", "b")
+) -> "DirectoryOf[ChainSrc]":
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    for name in names:
+        (src_dir / f"{name}.chsrc").write_text(name)
+    return DirectoryOf[ChainSrc](src_dir)
+
+
+def test_mapped_converter_dir_to_dir(tmp_path: Path):
+    src_dir = _src_dir(tmp_path)
+    mids = DirectoryOf[ChainMid].convert(src_dir, tag="x")
+
+    assert isinstance(mids, DirectoryOf[ChainMid])
+    assert mids.fspath != src_dir.fspath
+    assert sorted(p.name for p in mids.fspath.iterdir()) == ["a.chmid", "b.chmid"]
+    assert sorted(m.read_text() for m in mids.contents) == ["a|x", "b|x"]
+
+
+def test_mapped_converter_set_to_dir(tmp_path: Path):
+    dsts = DirectoryOf[ChainDst].convert(_src_set(tmp_path))
+
+    assert isinstance(dsts, DirectoryOf[ChainDst])
+    assert sorted(d.read_text() for d in dsts.contents) == ["a|mid|dst", "b|mid|dst"]
+
+
+def test_mapped_converter_dir_to_set(tmp_path: Path):
+    mids = SetOf[ChainMid].convert(_src_dir(tmp_path))
+
+    assert isinstance(mids, SetOf[ChainMid])
+    assert sorted(m.read_text() for m in mids.contents) == ["a|mid", "b|mid"]
+
+
+def test_mapped_converter_not_used_for_same_item_format(tmp_path: Path):
+    """The generic SetOf[T] <-> DirectoryOf[T] converters are used when the items don't
+    need converting"""
+    conv = DirectoryOf[ChainSrc].get_converter(SetOf[ChainSrc])
+    assert not conv.is_mapped
+
+
+def test_mapped_converter_only_converts_classified_items(tmp_path: Path):
+    """Only the items matching the classifier of the source collection are converted,
+    other files in the directory are ignored"""
+    src_dir = _src_dir(tmp_path)
+    (src_dir.fspath / "notes.txt").write_text("not a chsrc file")
+    (src_dir.fspath / "c.chmid").write_text("already converted")
+
+    mids = DirectoryOf[ChainMid].convert(src_dir)
+
+    assert sorted(p.name for p in mids.fspath.iterdir()) == ["a.chmid", "b.chmid"]
+    assert sorted(m.read_text() for m in mids.contents) == ["a|mid", "b|mid"]

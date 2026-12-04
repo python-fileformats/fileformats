@@ -1,12 +1,13 @@
-"""Generic Pydra workflow used to chain converters together to convert between formats
-via intermediate formats when no direct converter is available. Kept separate from
-converter_helpers so that Pydra is only imported when a chain is required"""
+"""Generic Pydra tasks used to convert between formats when no direct converter is
+available, either by chaining converters together to convert via intermediate formats
+or by mapping a converter over the items of a collection. Kept separate from
+converter_helpers so that Pydra is only imported when they are required"""
 
 import typing as ty
 from collections import Counter
 
 import attrs
-from pydra.compose import workflow
+from pydra.compose import python, workflow
 
 from .converter_helpers import Converter
 from .exceptions import FormatConversionError
@@ -126,3 +127,45 @@ def ConverterChain(
 # Pydra creates the task class dynamically, so set the module so that it can be
 # identified (see Converter.is_chain) and pickled by reference
 ConverterChain.__module__ = __name__
+
+
+@python.define(outputs=["out_file"])  # type: ignore[untyped-decorator]
+def MappedConverter(
+    in_file: FileSet,
+    converter: Converter,
+    item_format: type,
+    collection_format: type,
+    converter_kwargs: ty.Optional[dict[str, ty.Any]] = None,
+) -> FileSet:
+    """Converts each item of a collection (e.g. `SetOf[X]` -> `DirectoryOf[Y]`) with a
+    converter between the item formats
+
+    Parameters
+    ----------
+    in_file : FileSet
+        the collection to convert (e.g. `SetOf[X]`)
+    converter : Converter
+        the converter to apply to each item (e.g. `X` -> `Y`)
+    item_format : type
+        the format each item is converted to (e.g. `Y`)
+    collection_format : type
+        the format of the converted collection (e.g. `DirectoryOf[Y]`), which creates
+        it from the converted items with its `from_items` method
+    converter_kwargs : dict[str, Any], optional
+        keyword arguments to pass to the item converter, see `Converter.run`
+
+    Returns
+    -------
+    out_file : FileSet
+        the collection of converted items
+    """
+    items = []
+    for item in in_file.contents:
+        out_item = converter.run(item, **(converter_kwargs or {}))
+        if not isinstance(out_item, item_format):
+            out_item = item_format(out_item)
+        items.append(out_item)
+    return collection_format.from_items(items)  # type: ignore[attr-defined,no-any-return]
+
+
+MappedConverter.__module__ = __name__

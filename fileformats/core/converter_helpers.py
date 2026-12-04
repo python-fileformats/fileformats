@@ -1,4 +1,5 @@
 import logging
+import tempfile
 import types
 import typing as ty
 from abc import ABCMeta
@@ -169,6 +170,60 @@ class Converter:
             type(self.task).__name__ == "ConverterChain"
             and type(self.task).__module__ == "fileformats.core.converter_chain"
         )
+
+    @property
+    def is_mapped(self) -> bool:
+        """Whether the converter converts each item of a collection with another
+        converter (see `fileformats.core.converter_chain.MappedConverter`)"""
+        return (
+            type(self.task).__name__ == "MappedConverter"
+            and type(self.task).__module__ == "fileformats.core.converter_chain"
+        )
+
+    @property
+    def wrapped(self) -> ty.Optional[ty.List["Converter"]]:
+        """The converters this converter passes its keyword arguments on to, i.e. the
+        steps of a chain or the (steps of the) converter mapped over the items of a
+        collection, or None if it doesn't wrap other converters"""
+        if self.is_chain:
+            return list(self.task.chain)
+        if self.is_mapped:
+            item_converter: Converter = self.task.converter
+            return item_converter.wrapped or [item_converter]
+        return None
+
+    def run(self, fileset: "fileformats.core.FileSet", **kwargs: ty.Any) -> ty.Any:
+        """Runs the converter on a file-set
+
+        Parameters
+        ----------
+        fileset : FileSet
+            the file-set to convert
+        **kwargs
+            arguments to customise the converter task with. For converters that wrap
+            other converters (see `wrapped`), they are passed on to the wrapped
+            converters, see `fileformats.core.converter_chain.assign_kwargs`
+
+        Returns
+        -------
+        Any
+            the converted file-set (or paths to it) output by the task
+        """
+        import attrs
+
+        wrapped = self.wrapped
+        if wrapped is not None:
+            from .converter_chain import assign_kwargs
+
+            # Check the kwargs can be assigned to the wrapped converters before
+            # running the task, where they are applied
+            assign_kwargs(wrapped, kwargs)
+            kwargs = {"converter_kwargs": kwargs} if kwargs else {}
+        task = attrs.evolve(self.task, **{self.in_file: fileset}, **kwargs)
+        # We need to use a fresh cache root each time to avoid picking up previous
+        # conversions that no longer exist
+        outputs = task(cache_root=tempfile.mkdtemp())
+        return getattr(outputs, self.out_file)
 
     def __eq__(self, other: object) -> bool:
         from pydra.utils.hash import hash_function

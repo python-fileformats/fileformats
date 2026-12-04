@@ -5,6 +5,9 @@ from pathlib import Path
 from fileformats.core import FileSet
 from fileformats.core.collection import TypedCollection
 from fileformats.core.mixin import WithClassifiers
+from fileformats.core.typing import Self
+
+from .itemwise import ItemwiseConvertible
 
 
 class TypedSet(TypedCollection):
@@ -35,9 +38,15 @@ class TypedSet(TypedCollection):
         return frozenset(itertools.chain(*(c.required_paths() for c in contents)))
 
 
-class SetOf(WithClassifiers, TypedSet):  # type: ignore[misc]
+class SetOf(ItemwiseConvertible, WithClassifiers, TypedSet):  # type: ignore[misc]
     # WithClassifiers-required class attrs
     classifiers_attr_name = "content_types"
     allowed_classifiers = (FileSet,)
     allow_optional_classifiers = True
     generically_classifiable = True
+
+    @classmethod
+    def from_items(
+        cls, items: ty.Sequence[FileSet], out_dir: ty.Optional[Path] = None
+    ) -> Self:
+        return cls(itertools.chain(*(i.fspaths for i in items)))
