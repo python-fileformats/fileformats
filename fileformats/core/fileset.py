@@ -899,7 +899,10 @@ class FileSet(DataType):
         while allow_chains and level and not chains:
             next_level = []
             for target, downstream in level:
-                for intermediate, conv in list(target.get_converters_dict().items()):
+                for intermediate, conv in (
+                    list(target.get_converters_dict().items())
+                    + target._mapped_predecessors()
+                ):
                     # Skip converters with wildcards, as the intermediate format they
                     # convert from isn't fully defined, previously cached chains, and
                     # formats already searched to avoid circular conversions
@@ -979,6 +982,20 @@ class FileSet(DataType):
             this type can't be converted from the source format item by item
         """
         return None
+
+    @classmethod
+    def _mapped_predecessors(cls) -> "ty.List[ty.Tuple[type, Converter]]":
+        """Hook for collection types to list the collections they can be converted
+        from item by item (see `SetOf`), along with the converters to do so, which are
+        used as steps when searching for chains of converters
+
+        Returns
+        -------
+        list[tuple[type, Converter]]
+            the collection formats that can be converted into this one item by item,
+            and the converters to do so
+        """
+        return []
 
     @classmethod
     def _import_extras_module(cls) -> None:

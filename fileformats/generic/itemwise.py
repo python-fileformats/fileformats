@@ -41,6 +41,44 @@ class ItemwiseConvertible:
             return None
         if item_converter is None:
             return None
+        return cls._map_converter(item_converter, item_format)
+
+    @classmethod
+    def _mapped_predecessors(cls) -> ty.List[ty.Tuple[type, Converter]]:
+        """`SetOf[X]` and `DirectoryOf[X]` for each format `X` that has a direct
+        converter to the item format of this collection, along with the converters
+        that apply it to each item, so that chains of converters can go through
+        collections, e.g. `DicomSeries[...]` -> `SetOf[Svg__Xml]` -> `SetOf[Png]`"""
+        if not cls.is_classified:
+            return []
+        item_format = cls._single_content_type()
+        if item_format is None:
+            return []
+        from fileformats.generic import DirectoryOf, SetOf
+
+        predecessors: ty.List[ty.Tuple[type, Converter]] = []
+        for source_item_format, item_converter in list(
+            item_format.get_converters_dict().items()
+        ):
+            if (
+                item_converter.classifiers
+                or item_converter.is_chain
+                or not inspect.isclass(source_item_format)
+                or not issubclass(source_item_format, FileSet)
+                or issubclass(source_item_format, SubtypeVar)
+            ):
+                continue
+            mapped = cls._map_converter(item_converter, item_format)
+            for collection in (SetOf, DirectoryOf):
+                predecessors.append((collection[source_item_format], mapped))  # type: ignore[index]
+        return predecessors
+
+    @classmethod
+    def _map_converter(
+        cls, item_converter: Converter, item_format: ty.Type[FileSet]
+    ) -> Converter:
+        """Wraps an item converter in a converter that applies it to each item of a
+        collection"""
         from fileformats.core.converter_chain import MappedConverter
 
         return Converter(
