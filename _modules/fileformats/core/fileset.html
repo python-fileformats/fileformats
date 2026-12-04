@@ -6,7 +6,7 @@
         <link rel="prefetch" href="../../../_static/logo_small.png" as="image">
 
     <link rel="shortcut icon" href="../../../_static/favicon.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>fileformats.core.fileset - FileFormats v0.24.0</title>
+        <title>fileformats.core.fileset - FileFormats v0.24.1</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=beddf052" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -167,7 +167,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">FileFormats v0.24.0</div></a>
+      <a href="../../../index.html"><div class="brand">FileFormats v0.24.1</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,7 +191,7 @@
     <img class="sidebar-logo" src="../../../_static/logo_small.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">FileFormats v0.24.0</span>
+  <span class="sidebar-brand-text">FileFormats v0.24.1</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1170,7 +1170,10 @@
         <span class="k">while</span> <span class="n">allow_chains</span> <span class="ow">and</span> <span class="n">level</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">chains</span><span class="p">:</span>
             <span class="n">next_level</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">for</span> <span class="n">target</span><span class="p">,</span> <span class="n">downstream</span> <span class="ow">in</span> <span class="n">level</span><span class="p">:</span>
-                <span class="k">for</span> <span class="n">intermediate</span><span class="p">,</span> <span class="n">conv</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">get_converters_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+                <span class="k">for</span> <span class="n">intermediate</span><span class="p">,</span> <span class="n">conv</span> <span class="ow">in</span> <span class="p">(</span>
+                    <span class="nb">list</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">get_converters_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+                    <span class="o">+</span> <span class="n">target</span><span class="o">.</span><span class="n">_mapped_predecessors</span><span class="p">()</span>
+                <span class="p">):</span>
                     <span class="c1"># Skip converters with wildcards, as the intermediate format they</span>
                     <span class="c1"># convert from isn't fully defined, previously cached chains, and</span>
                     <span class="c1"># formats already searched to avoid circular conversions</span>
@@ -1251,6 +1254,20 @@
 <span class="sd">            this type can't be converted from the source format item by item</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mapped_predecessors</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ty.List[ty.Tuple[type, Converter]]"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Hook for collection types to list the collections they can be converted</span>
+<span class="sd">        from item by item (see `SetOf`), along with the converters to do so, which are</span>
+<span class="sd">        used as steps when searching for chains of converters</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list[tuple[type, Converter]]</span>
+<span class="sd">            the collection formats that can be converted into this one item by item,</span>
+<span class="sd">            and the converters to do so</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[]</span>
 
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_import_extras_module</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -2874,7 +2891,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f8e3b914"></script>
+</div><script src="../../../_static/documentation_options.js?v=67a12d8e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
