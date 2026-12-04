@@ -137,7 +137,7 @@ def MappedConverter(
     collection_format: type,
     converter_kwargs: ty.Optional[dict[str, ty.Any]] = None,
 ) -> FileSet:
-    """Converts each item of a collection (e.g. `SetOf[X]` -> `SetOf[Y]`) with a
+    """Converts each item of a collection (e.g. `SetOf[X]` -> `DirectoryOf[Y]`) with a
     converter between the item formats
 
     Parameters
@@ -149,7 +149,8 @@ def MappedConverter(
     item_format : type
         the format each item is converted to (e.g. `Y`)
     collection_format : type
-        the format of the converted collection (e.g. `SetOf[Y]`)
+        the format of the converted collection (e.g. `DirectoryOf[Y]`), which creates
+        it from the converted items with its `from_items` method
     converter_kwargs : dict[str, Any], optional
         keyword arguments to pass to the item converter, see `Converter.run`
 
@@ -158,13 +159,13 @@ def MappedConverter(
     out_file : FileSet
         the collection of converted items
     """
-    fspaths = []
+    items = []
     for item in in_file.contents:
         out_item = converter.run(item, **(converter_kwargs or {}))
         if not isinstance(out_item, item_format):
             out_item = item_format(out_item)
-        fspaths.extend(out_item.fspaths)
-    return collection_format(fspaths)  # type: ignore[no-any-return]
+        items.append(out_item)
+    return collection_format.from_items(items)  # type: ignore[attr-defined,no-any-return]
 
 
 MappedConverter.__module__ = __name__

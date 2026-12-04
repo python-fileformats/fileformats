@@ -1,3 +1,4 @@
+import tempfile
 import typing as ty
 from pathlib import Path
 
@@ -6,10 +7,11 @@ from fileformats.core.decorators import mtime_cached_property, validated_propert
 from fileformats.core.exceptions import FormatMismatchError
 from fileformats.core.fileset import FILE_CHUNK_LEN_DEFAULT, FileSet
 from fileformats.core.mixin import WithClassifiers
-from fileformats.core.typing import CryptoMethod
+from fileformats.core.typing import CryptoMethod, Self
 
 from .file import File
 from .fsobject import FsObject
+from .itemwise import ItemwiseConvertible
 
 
 class Directory(FsObject):
@@ -105,7 +107,7 @@ class TypedDirectory(TypedCollection, Directory):  # type: ignore[misc]
         return self.fspath.iterdir()
 
 
-class DirectoryOf(WithClassifiers, TypedDirectory):  # type: ignore[misc]
+class DirectoryOf(ItemwiseConvertible, WithClassifiers, TypedDirectory):  # type: ignore[misc]
     """Generic directory classified by the formats of its contents"""
 
     # WithClassifiers-required class attrs
@@ -113,3 +115,15 @@ class DirectoryOf(WithClassifiers, TypedDirectory):  # type: ignore[misc]
     allowed_classifiers = (FileSet,)
     allow_optional_classifiers = True
     generically_classifiable = True
+
+    @classmethod
+    def from_items(
+        cls, items: ty.Sequence[FileSet], out_dir: ty.Optional[Path] = None
+    ) -> Self:
+        if out_dir is None:
+            out_dir = Path(tempfile.mkdtemp())
+        out_dir = Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for item in items:
+            item.copy(out_dir)
+        return cls(out_dir)
