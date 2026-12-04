@@ -350,3 +350,58 @@ def test_mapped_converter_only_converts_classified_items(tmp_path: Path):
 
     assert sorted(p.name for p in mids.fspath.iterdir()) == ["a.chmid", "b.chmid"]
     assert sorted(m.read_text() for m in mids.contents) == ["a|mid", "b|mid"]
+
+
+class LineBundle(Plain):
+    """A text file with one item per line, which is split into a set of files"""
+
+    ext = ".lines"
+
+
+@converter
+@python.define(outputs=["out_file"])  # type: ignore[untyped-decorator]
+def split_lines(in_file: LineBundle, prefix: str = "") -> SetOf[ChainSrc]:
+    out_dir = Path(tempfile.mkdtemp())
+    fspaths = []
+    for line in in_file.read_text().splitlines():
+        fspath = out_dir / f"{line}.chsrc"
+        fspath.write_text(prefix + line)
+        fspaths.append(fspath)
+    return SetOf[ChainSrc](fspaths)
+
+
+def test_chain_through_mapped_converter(tmp_path: Path):
+    """A chain can include a step that converts each item of a set, e.g.
+    LineBundle -> SetOf[ChainSrc] -> SetOf[ChainMid]"""
+    bundle_path = tmp_path / "bundle.lines"
+    bundle_path.write_text("a\nb\n")
+
+    conv = SetOf[ChainMid].get_converter(LineBundle)
+    assert conv.is_chain
+    assert [type(c.task).__name__ for c in conv.task.chain] == [
+        "split_lines",
+        "MappedConverter",
+    ]
+
+    mids = SetOf[ChainMid].convert(LineBundle(bundle_path))
+
+    assert isinstance(mids, SetOf[ChainMid])
+    assert sorted(m.read_text() for m in mids.contents) == ["a|mid", "b|mid"]
+
+
+def test_chain_through_mapped_converter_kwargs(tmp_path: Path):
+    """Kwargs are passed on to the converter mapped over the items"""
+    bundle_path = tmp_path / "bundle.lines"
+    bundle_path.write_text("a\nb\n")
+
+    mids = SetOf[ChainMid].convert(LineBundle(bundle_path), prefix="p", tag="x")
+
+    assert sorted(m.read_text() for m in mids.contents) == ["pa|x", "pb|x"]
+
+
+def test_chain_through_mapped_converter_kwargs_fail(tmp_path: Path):
+    bundle_path = tmp_path / "bundle.lines"
+    bundle_path.write_text("a\n")
+
+    with pytest.raises(FormatConversionError, match="doesn't match an input"):
+        SetOf[ChainMid].convert(LineBundle(bundle_path), unknown=1)

@@ -77,10 +77,7 @@ def assign_kwargs(
             indices = list(range(len(chain)))
         matched = False
         for i in indices:
-            conv = chain[i]
-            if field_name != conv.in_file and field_name in attrs.fields_dict(
-                type(conv.task)
-            ):
+            if _accepts(chain[i], field_name):
                 assigned[i][field_name] = value
                 matched = True
         if not matched:
@@ -89,6 +86,18 @@ def assign_kwargs(
                 f"{names}"
             )
     return assigned
+
+
+def _accepts(conv: Converter, field_name: str) -> bool:
+    """Whether a converter accepts a keyword argument, either as an input of its task
+    or, for converters that wrap others (see `Converter.wrapped`), as an input of any
+    of the converters it wraps"""
+    wrapped = conv.wrapped
+    if wrapped is not None:
+        return any(_accepts(w, field_name) for w in wrapped)
+    return field_name != conv.in_file and field_name in attrs.fields_dict(
+        type(conv.task)
+    )
 
 
 @workflow.define(outputs=["out_file"])  # type: ignore[untyped-decorator]
@@ -117,6 +126,9 @@ def ConverterChain(
     for conv, name, kwargs in zip(
         chain, step_names(chain), assign_kwargs(chain, converter_kwargs or {})
     ):
+        if kwargs and conv.wrapped is not None:
+            # Converters that wrap others pass the kwargs on to them
+            kwargs = {"converter_kwargs": kwargs}
         node_outputs = workflow.add(
             attrs.evolve(conv.task, **{conv.in_file: out_file}, **kwargs), name=name
         )
