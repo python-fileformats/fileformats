@@ -806,26 +806,11 @@ class FileSet(DataType):
         FileSet
             the file-set converted into the type of the current class
         """
-        import attrs
-
-        # Make unique, yet somewhat recognisable task name
         converter = cls.get_converter(source_format=type(fileset))
         if converter is None:
             assert isinstance(fileset, cls)
             return copy(fileset)
-        if converter.is_chain:
-            from .converter_chain import assign_kwargs
-
-            # Check the kwargs can be assigned to the converters in the chain before
-            # running the workflow, where they are applied
-            assign_kwargs(converter.task.chain, kwargs)
-            kwargs = {"converter_kwargs": kwargs} if kwargs else {}
-        kwargs[converter.in_file] = fileset
-        task = attrs.evolve(converter.task, **kwargs)
-        # We need to use a fresh cache root each time to avoid picking up previous
-        # conversions that no longer exist
-        outputs = task(cache_root=tempfile.mkdtemp())  # type: ignore[call-arg]
-        out_file = getattr(outputs, converter.out_file)
+        out_file = converter.run(fileset, **kwargs)
         if not isinstance(out_file, cls):
             out_file = cls(out_file)
         return out_file  # type: ignore
@@ -897,6 +882,11 @@ class FileSet(DataType):
         converter = find_direct(cls)
         if converter is not None and (allow_chains or not converter.is_chain):
             return converter
+        # Collections (e.g. `SetOf[X]` -> `SetOf[Y]`) can be converted by converting
+        # each of their items, which is preferred over chaining other converters
+        mapped = cls._get_mapped_converter(source_format, allow_chains=allow_chains)
+        if mapped is not None:
+            return mapped
         # If there is no direct converter, search back from the target format through
         # the formats that can be converted into it (breadth-first, so the shortest
         # chains are found) until one is found that the source format can be converted
@@ -967,6 +957,28 @@ class FileSet(DataType):
         # Store mapping for future reference
         cls.get_converters_dict()[source_format] = converter
         return converter
+
+    @classmethod
+    def _get_mapped_converter(
+        cls, source_format: ty.Type[DataType], allow_chains: bool = True
+    ) -> "ty.Optional[Converter]":
+        """Hook for collection types to convert from other collections by converting
+        each of their items (see `SetOf`), used when there isn't a direct converter
+
+        Parameters
+        ----------
+        source_format : type
+            the format to convert from
+        allow_chains : bool, optional
+            whether the items can be converted via intermediate formats
+
+        Returns
+        -------
+        Converter | None
+            a converter that converts each item of the source format, or None if
+            this type can't be converted from the source format item by item
+        """
+        return None
 
     @classmethod
     def _import_extras_module(cls) -> None:
