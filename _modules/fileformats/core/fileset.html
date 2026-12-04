@@ -6,7 +6,7 @@
         <link rel="prefetch" href="../../../_static/logo_small.png" as="image">
 
     <link rel="shortcut icon" href="../../../_static/favicon.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>fileformats.core.fileset - FileFormats v0.23.1</title>
+        <title>fileformats.core.fileset - FileFormats v0.24.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=beddf052" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -167,7 +167,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">FileFormats v0.23.1</div></a>
+      <a href="../../../index.html"><div class="brand">FileFormats v0.24.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,7 +191,7 @@
     <img class="sidebar-logo" src="../../../_static/logo_small.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">FileFormats v0.23.1</span>
+  <span class="sidebar-brand-text">FileFormats v0.24.0</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1074,26 +1074,11 @@
 <span class="sd">        FileSet</span>
 <span class="sd">            the file-set converted into the type of the current class</span>
 <span class="sd">        """</span>
-        <span class="kn">import</span><span class="w"> </span><span class="nn">attrs</span>
-
-        <span class="c1"># Make unique, yet somewhat recognisable task name</span>
         <span class="n">converter</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">get_converter</span><span class="p">(</span><span class="n">source_format</span><span class="o">=</span><span class="nb">type</span><span class="p">(</span><span class="n">fileset</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">converter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fileset</span><span class="p">,</span> <span class="bp">cls</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">copy</span><span class="p">(</span><span class="n">fileset</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">converter</span><span class="o">.</span><span class="n">is_chain</span><span class="p">:</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">.converter_chain</span><span class="w"> </span><span class="kn">import</span> <span class="n">assign_kwargs</span>
-
-            <span class="c1"># Check the kwargs can be assigned to the converters in the chain before</span>
-            <span class="c1"># running the workflow, where they are applied</span>
-            <span class="n">assign_kwargs</span><span class="p">(</span><span class="n">converter</span><span class="o">.</span><span class="n">task</span><span class="o">.</span><span class="n">chain</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
-            <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"converter_kwargs"</span><span class="p">:</span> <span class="n">kwargs</span><span class="p">}</span> <span class="k">if</span> <span class="n">kwargs</span> <span class="k">else</span> <span class="p">{}</span>
-        <span class="n">kwargs</span><span class="p">[</span><span class="n">converter</span><span class="o">.</span><span class="n">in_file</span><span class="p">]</span> <span class="o">=</span> <span class="n">fileset</span>
-        <span class="n">task</span> <span class="o">=</span> <span class="n">attrs</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">converter</span><span class="o">.</span><span class="n">task</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="c1"># We need to use a fresh cache root each time to avoid picking up previous</span>
-        <span class="c1"># conversions that no longer exist</span>
-        <span class="n">outputs</span> <span class="o">=</span> <span class="n">task</span><span class="p">(</span><span class="n">cache_root</span><span class="o">=</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>  <span class="c1"># type: ignore[call-arg]</span>
-        <span class="n">out_file</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">outputs</span><span class="p">,</span> <span class="n">converter</span><span class="o">.</span><span class="n">out_file</span><span class="p">)</span>
+        <span class="n">out_file</span> <span class="o">=</span> <span class="n">converter</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">fileset</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">out_file</span><span class="p">,</span> <span class="bp">cls</span><span class="p">):</span>
             <span class="n">out_file</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">(</span><span class="n">out_file</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">out_file</span>  <span class="c1"># type: ignore</span></div>
@@ -1168,6 +1153,11 @@
         <span class="n">converter</span> <span class="o">=</span> <span class="n">find_direct</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">converter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">allow_chains</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">converter</span><span class="o">.</span><span class="n">is_chain</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">converter</span>
+        <span class="c1"># Collections (e.g. `SetOf[X]` -&gt; `SetOf[Y]`) can be converted by converting</span>
+        <span class="c1"># each of their items, which is preferred over chaining other converters</span>
+        <span class="n">mapped</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_get_mapped_converter</span><span class="p">(</span><span class="n">source_format</span><span class="p">,</span> <span class="n">allow_chains</span><span class="o">=</span><span class="n">allow_chains</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mapped</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">mapped</span>
         <span class="c1"># If there is no direct converter, search back from the target format through</span>
         <span class="c1"># the formats that can be converted into it (breadth-first, so the shortest</span>
         <span class="c1"># chains are found) until one is found that the source format can be converted</span>
@@ -1239,6 +1229,28 @@
         <span class="bp">cls</span><span class="o">.</span><span class="n">get_converters_dict</span><span class="p">()[</span><span class="n">source_format</span><span class="p">]</span> <span class="o">=</span> <span class="n">converter</span>
         <span class="k">return</span> <span class="n">converter</span></div>
 
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_mapped_converter</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">source_format</span><span class="p">:</span> <span class="n">ty</span><span class="o">.</span><span class="n">Type</span><span class="p">[</span><span class="n">DataType</span><span class="p">],</span> <span class="n">allow_chains</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ty.Optional[Converter]"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Hook for collection types to convert from other collections by converting</span>
+<span class="sd">        each of their items (see `SetOf`), used when there isn't a direct converter</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        source_format : type</span>
+<span class="sd">            the format to convert from</span>
+<span class="sd">        allow_chains : bool, optional</span>
+<span class="sd">            whether the items can be converted via intermediate formats</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Converter | None</span>
+<span class="sd">            a converter that converts each item of the source format, or None if</span>
+<span class="sd">            this type can't be converted from the source format item by item</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">None</span>
 
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_import_extras_module</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -2862,7 +2874,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=cab77e62"></script>
+</div><script src="../../../_static/documentation_options.js?v=f8e3b914"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,7 +6,7 @@
         <link rel="prefetch" href="../../../_static/logo_small.png" as="image">
 
     <link rel="shortcut icon" href="../../../_static/favicon.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>fileformats.generic.set - FileFormats v0.23.1</title>
+        <title>fileformats.generic.set - FileFormats v0.24.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=beddf052" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -167,7 +167,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">FileFormats v0.23.1</div></a>
+      <a href="../../../index.html"><div class="brand">FileFormats v0.24.0</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -191,7 +191,7 @@
     <img class="sidebar-logo" src="../../../_static/logo_small.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">FileFormats v0.23.1</span>
+  <span class="sidebar-brand-text">FileFormats v0.24.0</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -263,6 +263,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">fileformats.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileSet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fileformats.core.collection</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedCollection</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fileformats.core.mixin</span><span class="w"> </span><span class="kn">import</span> <span class="n">WithClassifiers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fileformats.core.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Self</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.itemwise</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemwiseConvertible</span>
 
 
 <div class="viewcode-block" id="TypedSet">
@@ -298,12 +301,18 @@
 
 <div class="viewcode-block" id="SetOf">
 <a class="viewcode-back" href="../../../api.html#fileformats.generic.SetOf">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">SetOf</span><span class="p">(</span><span class="n">WithClassifiers</span><span class="p">,</span> <span class="n">TypedSet</span><span class="p">):</span>  <span class="c1"># type: ignore[misc]</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SetOf</span><span class="p">(</span><span class="n">ItemwiseConvertible</span><span class="p">,</span> <span class="n">WithClassifiers</span><span class="p">,</span> <span class="n">TypedSet</span><span class="p">):</span>  <span class="c1"># type: ignore[misc]</span>
     <span class="c1"># WithClassifiers-required class attrs</span>
     <span class="n">classifiers_attr_name</span> <span class="o">=</span> <span class="s2">"content_types"</span>
     <span class="n">allowed_classifiers</span> <span class="o">=</span> <span class="p">(</span><span class="n">FileSet</span><span class="p">,)</span>
     <span class="n">allow_optional_classifiers</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">generically_classifiable</span> <span class="o">=</span> <span class="kc">True</span></div>
+    <span class="n">generically_classifiable</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_items</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">ty</span><span class="o">.</span><span class="n">Sequence</span><span class="p">[</span><span class="n">FileSet</span><span class="p">],</span> <span class="n">out_dir</span><span class="p">:</span> <span class="n">ty</span><span class="o">.</span><span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">i</span><span class="o">.</span><span class="n">fspaths</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">items</span><span class="p">)))</span></div>
 
 </pre></div>
         </article>
@@ -337,7 +346,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=cab77e62"></script>
+</div><script src="../../../_static/documentation_options.js?v=f8e3b914"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
