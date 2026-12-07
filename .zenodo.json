@@ -1,5 +1,5 @@
 {
-  "title": "fileformats",
+  "title": "FileFormats: file formats as Python types",
   "description": "File formats as Python types: detect, validate and convert files by their extensions, magic numbers and contents, and type-hint data workflows with formats instead of bare paths.",
   "creators": [
     {
@@ -10,7 +10,7 @@
     {
       "name": "Achterberg, Hakim",
       "affiliation": "Erasmus MC",
-      "orcid": "0000-0003-3772-4582",
+      "orcid": "0000-0003-3772-4582"
     }
   ],
   "keywords": [
