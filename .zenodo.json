@@ -1,9 +1,19 @@
 {
+  "title": "fileformats",
+  "description": "File formats as Python types: detect, validate and convert files by their extensions, magic numbers and contents, and type-hint data workflows with formats instead of bare paths.",
   "creators": [
     {
       "affiliation": "Department of Biomedical Engineering, University of Sydney and Australian National Imaging Facility",
       "name": "Close, Thomas G.",
       "orcid": "0000-0002-4160-2134"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Achterberg, Hakim",
+      "affiliation": "Erasmus MC",
+      "orcid": "0000-0003-3772-4582",
+      "type": "Other"
     }
   ],
   "keywords": [
