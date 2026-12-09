@@ -1,5 +1,5 @@
 {
-  "title": "FileFormats: file formats as Python types",
+  "title": "FileFormats: identification, validation and manipulation of scientific and medical file formats",
   "description": "File formats as Python types: detect, validate and convert files by their extensions, magic numbers and contents, and type-hint data workflows with formats instead of bare paths.",
   "creators": [
     {
